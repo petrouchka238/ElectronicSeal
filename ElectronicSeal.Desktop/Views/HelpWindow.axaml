@@ -105,7 +105,7 @@
                         </Border>
 
                         <!-- STEP 5 -->
-                        <Border Background="#FCE4EC" CornerRadius="6" Padding="14">
+                        <Border Background="#FCE4EC" CornerRadius="6" Padding="14" Margin="0,0,0,20">
                             <StackPanel Spacing="6">
                                 <TextBlock Text="STEP 5｜電子証明を検証する（受け取り側の操作）"
                                            FontWeight="Bold" FontSize="14" Foreground="#880E4F"/>
@@ -206,7 +206,7 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Background="#FBE9E7" CornerRadius="6" Padding="14">
+                        <Border Background="#FBE9E7" CornerRadius="6" Padding="14" Margin="0,0,0,20">
                             <StackPanel Spacing="8">
                                 <TextBlock Text="注意事項・使用上の制限"
                                            FontWeight="Bold" FontSize="14" Foreground="#BF360C"/>

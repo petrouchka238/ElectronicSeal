@@ -27,3 +27,6 @@ Thumbs.db
 
 # App data (user-specific, not for repo)
 %AppData%/ElectronicSeal/
+
+# Claude Code
+.claude/
