@@ -1,0 +1,362 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:ElectronicSeal.Desktop.ViewModels"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="980" d:DesignHeight="720"
+        x:Class="ElectronicSeal.Desktop.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="電子印鑑システム - ElectronicSeal"
+        Width="980" Height="720" MinWidth="840" MinHeight="600">
+
+    <Design.DataContext>
+        <vm:MainWindowViewModel/>
+    </Design.DataContext>
+
+    <Grid RowDefinitions="Auto,Auto,*,Auto">
+
+        <!-- メニューバー -->
+        <Menu Grid.Row="0" Background="#F5F5F5" BorderBrush="#CCCCCC" BorderThickness="0,0,0,1">
+            <MenuItem Header="ファイル(_F)">
+                <MenuItem Header="保存フォルダを開く(_O)" x:Name="OpenFolderMenuItem"/>
+                <Separator/>
+                <MenuItem Header="終了(_X)" x:Name="ExitMenuItem"/>
+            </MenuItem>
+            <MenuItem Header="ヘルプ(_H)">
+                <MenuItem Header="使い方ガイド(_G)" x:Name="HelpGuideMenuItem"/>
+                <MenuItem Header="電子印の法的効力(_L)" x:Name="HelpLegalMenuItem"/>
+                <Separator/>
+                <MenuItem Header="このアプリについて(_A)" x:Name="AboutMenuItem"/>
+            </MenuItem>
+        </Menu>
+
+        <!-- ヘッダー -->
+        <Border Grid.Row="1" Background="#8B0000" Padding="16,10">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Text="電子印鑑システム" FontSize="20" FontWeight="Bold"
+                           Foreground="White" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="1" FontSize="11" Foreground="#FFD0D0"
+                           VerticalAlignment="Center"
+                           Text="ISO9001・社内文書対応 ｜ RFC3161タイムスタンプ ｜ RSA-4096署名"/>
+            </Grid>
+        </Border>
+
+        <!-- メインコンテンツ -->
+        <Grid Grid.Row="2" ColumnDefinitions="250,*">
+
+            <!-- 左パネル：プロファイル一覧 + 設定 -->
+            <Border Grid.Column="0" BorderBrush="#CCCCCC" BorderThickness="0,0,1,0"
+                    Background="#FAFAFA">
+                <Grid RowDefinitions="Auto,*,Auto,Auto" Margin="8">
+
+                    <TextBlock Grid.Row="0" Text="印鑑プロファイル" FontWeight="Bold"
+                               Margin="4,8,4,4" FontSize="13"/>
+
+                    <ListBox Grid.Row="1" ItemsSource="{Binding Profiles}"
+                             SelectedItem="{Binding SelectedProfile}" Margin="0,4">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal" Spacing="8" Margin="4,2">
+                                    <Border Width="28" Height="28" CornerRadius="14"
+                                            BorderBrush="#8B0000" BorderThickness="2">
+                                        <TextBlock Text="{Binding SealText}"
+                                                   FontSize="10" Foreground="#8B0000"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center"/>
+                                    </Border>
+                                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <!-- 証明書パスワード（全タブ共通） -->
+                    <Border Grid.Row="2" BorderBrush="#E0E0E0" BorderThickness="1"
+                            CornerRadius="4" Background="White" Padding="8" Margin="0,4">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="証明書パスワード" FontSize="11" Foreground="#555"/>
+                            <TextBox Text="{Binding PfxPassword}" PasswordChar="●"
+                                     Watermark="パスワードを入力" FontSize="12"/>
+                            <CheckBox IsChecked="{Binding UseTimestamp}" FontSize="11"
+                                      Content="RFC3161タイムスタンプを付与"/>
+                        </StackPanel>
+                    </Border>
+
+                    <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="4" Margin="0,4">
+                        <Button Content="新規" Command="{Binding NewProfileCommand}"
+                                Padding="10,4" FontSize="12"/>
+                        <Button Content="削除" Command="{Binding DeleteProfileCommand}"
+                                Padding="10,4" FontSize="12"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- 右パネル：タブ -->
+            <TabControl Grid.Column="1" SelectedIndex="{Binding SelectedTabIndex}">
+
+                <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+                <!-- タブ1: 印鑑画像生成（メイン） -->
+                <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+                <TabItem Header="印鑑画像生成（Word/Excel用）">
+                    <ScrollViewer>
+                        <StackPanel Margin="14" Spacing="12">
+
+                            <!-- 印鑑設定 + プレビュー -->
+                            <Border BorderBrush="#DDDDDD" BorderThickness="1" CornerRadius="6"
+                                    Background="White" Padding="14">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel Grid.Column="0" Spacing="10">
+                                        <TextBlock Text="印鑑設定" FontWeight="Bold" FontSize="14"/>
+
+                                        <Grid ColumnDefinitions="110,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto"
+                                              RowSpacing="8">
+                                            <TextBlock Grid.Row="0" Grid.Column="0" Text="プロファイル名:"
+                                                       VerticalAlignment="Center"/>
+                                            <TextBox Grid.Row="0" Grid.Column="1"
+                                                     Text="{Binding SelectedProfile.Name}"
+                                                     Watermark="例: 田中 個人印"/>
+
+                                            <TextBlock Grid.Row="1" Grid.Column="0" Text="印面の文字:"
+                                                       VerticalAlignment="Center"/>
+                                            <TextBox Grid.Row="1" Grid.Column="1"
+                                                     Text="{Binding SelectedProfile.SealText}"
+                                                     Watermark="例: 田中（漢字2〜4文字）"/>
+
+                                            <TextBlock Grid.Row="2" Grid.Column="0" Text="日付表示:"
+                                                       VerticalAlignment="Center"/>
+                                            <CheckBox Grid.Row="2" Grid.Column="1"
+                                                      IsChecked="{Binding SelectedProfile.ShowDate}"
+                                                      Content="今日の日付を印鑑に表示する"/>
+
+                                            <TextBlock Grid.Row="3" Grid.Column="0" Text="証明書:"
+                                                       VerticalAlignment="Center"/>
+                                            <StackPanel Grid.Row="3" Grid.Column="1"
+                                                        Orientation="Horizontal" Spacing="8">
+                                                <TextBlock Text="{Binding SelectedProfile.CertificatePath}"
+                                                           FontSize="11" VerticalAlignment="Center"
+                                                           Foreground="#666" MaxWidth="160"
+                                                           TextTrimming="CharacterEllipsis"/>
+                                                <Button Content="証明書を生成" FontSize="11"
+                                                        Command="{Binding CreateCertificateCommand}"
+                                                        IsEnabled="{Binding !IsBusy}"
+                                                        Padding="8,4"/>
+                                            </StackPanel>
+
+                                            <TextBlock Grid.Row="4" Grid.Column="0" Text="保存先フォルダ:"
+                                                       VerticalAlignment="Center"/>
+                                            <TextBox Grid.Row="4" Grid.Column="1"
+                                                     Text="{Binding OutputDirectory}"
+                                                     Watermark="出力フォルダ"/>
+                                            <Button Grid.Row="4" Grid.Column="2"
+                                                    Content="参照..." Margin="4,0,0,0" Padding="8,4"
+                                                    FontSize="11" x:Name="BrowseFolderButton"/>
+                                        </Grid>
+
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <Button Content="設定を保存" Command="{Binding SaveProfileCommand}"
+                                                    Padding="12,6"/>
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <!-- 印鑑プレビュー -->
+                                    <StackPanel Grid.Column="1" Margin="16,0,0,0"
+                                                HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                Spacing="4">
+                                        <TextBlock Text="プレビュー" FontSize="11"
+                                                   HorizontalAlignment="Center" Foreground="#666"/>
+                                        <Border Width="140" Height="140" CornerRadius="4"
+                                                Background="#FFF5F5" BorderBrush="#FFCCCC" BorderThickness="1">
+                                            <Image Source="{Binding SealPreviewBitmap}"
+                                                   Width="130" Height="130"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center"/>
+                                        </Border>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <!-- 生成ボタン + 説明 -->
+                            <Border BorderBrush="#DDDDDD" BorderThickness="1" CornerRadius="6"
+                                    Background="White" Padding="14">
+                                <StackPanel Spacing="10">
+                                    <TextBlock Text="電子証明付き印鑑画像を生成" FontWeight="Bold" FontSize="14"/>
+
+                                    <Border Background="#FFF8E1" CornerRadius="4" Padding="10">
+                                        <StackPanel Spacing="4">
+                                            <TextBlock FontWeight="Bold" FontSize="12"
+                                                       Text="この機能について"/>
+                                            <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="#555">
+                                                印鑑の見た目（赤い丸印）を生成すると同時に、その画像ファイル（PNG）の中に
+                                                「誰が・いつ・どの印鑑を」押したかの電子証明を自動的に埋め込みます。
+                                            </TextBlock>
+                                            <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="#555">
+                                                生成されたPNGはWord・Excel・LibreOffice等に挿入でき、
+                                                後から「検証」タブで改ざんの有無を確認できます。
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+                                        <Button Content="電子証明付き印鑑画像を生成する"
+                                                Command="{Binding GenerateSealImageCommand}"
+                                                IsEnabled="{Binding !IsBusy}"
+                                                Background="#8B0000" Foreground="White"
+                                                FontSize="15" FontWeight="Bold"
+                                                Padding="20,10"/>
+                                    </StackPanel>
+
+                                    <!-- 生成されたファイルパス -->
+                                    <StackPanel IsVisible="{Binding LastGeneratedPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                                Spacing="6">
+                                        <Separator/>
+                                        <TextBlock Text="最後に生成したファイル:" FontSize="12" Foreground="#555"/>
+                                        <TextBlock Text="{Binding LastGeneratedPath}"
+                                                   FontSize="12" Foreground="#1565C0"
+                                                   TextWrapping="Wrap"/>
+                                        <TextBlock FontSize="12" Foreground="#2E7D32"
+                                                   Text="→ このPNGファイルをWordやExcelに「挿入 → 画像」で貼り付けてください。"
+                                                   TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+
+                <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+                <!-- タブ2: 電子証明の検証 -->
+                <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+                <TabItem Header="電子証明を検証">
+                    <ScrollViewer>
+                        <StackPanel Margin="14" Spacing="12">
+                            <Border BorderBrush="#DDDDDD" BorderThickness="1" CornerRadius="6"
+                                    Background="White" Padding="14">
+                                <StackPanel Spacing="12">
+                                    <TextBlock Text="印鑑画像（PNG）の電子証明を検証"
+                                               FontWeight="Bold" FontSize="14"/>
+
+                                    <TextBlock TextWrapping="Wrap" Foreground="#555" FontSize="12">
+                                        生成済みの印鑑PNGファイルを選択して、画像が改ざんされていないか・
+                                        デジタル署名が正しいか・タイムスタンプが有効かを確認します。
+                                    </TextBlock>
+
+                                    <Grid ColumnDefinitions="*,Auto" RowSpacing="8">
+                                        <TextBox Grid.Column="0"
+                                                 Text="{Binding VerifyFilePath}"
+                                                 Watermark="検証する印鑑PNGファイルのパスを入力"
+                                                 FontSize="13"/>
+                                        <Button Grid.Column="1" Content="参照..."
+                                                Margin="8,0,0,0" Padding="10,4"
+                                                x:Name="BrowseVerifyButton"/>
+                                    </Grid>
+
+                                    <Button Content="電子証明を検証する"
+                                            Command="{Binding VerifySealImageCommand}"
+                                            FontSize="14" FontWeight="Bold"
+                                            Padding="16,8" HorizontalAlignment="Left"/>
+
+                                    <!-- 検証結果 -->
+                                    <Border IsVisible="{Binding VerifyResult, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                            CornerRadius="6" Padding="12" Background="#F8F8F8"
+                                            BorderBrush="#CCCCCC" BorderThickness="1">
+                                        <TextBlock Text="{Binding VerifyResult}"
+                                                   FontFamily="Consolas,monospace"
+                                                   FontSize="12" TextWrapping="Wrap"/>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+
+                <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+                <!-- タブ3: PDF捺印（従来機能） -->
+                <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+                <TabItem Header="PDF捺印">
+                    <ScrollViewer>
+                        <StackPanel Margin="14" Spacing="12">
+                            <Border BorderBrush="#DDDDDD" BorderThickness="1" CornerRadius="6"
+                                    Background="White" Padding="14">
+                                <StackPanel Spacing="10">
+                                    <TextBlock Text="PDFファイルに直接捺印する"
+                                               FontWeight="Bold" FontSize="14"/>
+
+                                    <Grid ColumnDefinitions="120,*,Auto" RowDefinitions="Auto,Auto"
+                                          RowSpacing="8">
+                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="入力PDF:"
+                                                   VerticalAlignment="Center"/>
+                                        <TextBox Grid.Row="0" Grid.Column="1"
+                                                 Text="{Binding InputPdfPath}"
+                                                 Watermark="PDFファイルのパス"/>
+                                        <Button Grid.Row="0" Grid.Column="2"
+                                                Content="参照..." Margin="4,0,0,0" Padding="10,4"
+                                                x:Name="BrowseInputButton"/>
+
+                                        <TextBlock Grid.Row="1" Grid.Column="0" Text="出力PDF:"
+                                                   VerticalAlignment="Center"/>
+                                        <TextBox Grid.Row="1" Grid.Column="1"
+                                                 Text="{Binding OutputPdfPath}"
+                                                 Watermark="省略時: 入力ファイル名_sealed.pdf"/>
+                                        <Button Grid.Row="1" Grid.Column="2"
+                                                Content="参照..." Margin="4,0,0,0" Padding="10,4"
+                                                x:Name="BrowseOutputButton"/>
+                                    </Grid>
+
+                                    <Button Content="PDFに捺印する"
+                                            Command="{Binding SealPdfCommand}"
+                                            IsEnabled="{Binding !IsBusy}"
+                                            Background="#8B0000" Foreground="White"
+                                            FontSize="14" FontWeight="Bold"
+                                            HorizontalAlignment="Left" Padding="16,8"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+
+                <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+                <!-- タブ4: 捺印履歴 -->
+                <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+                <TabItem Header="捺印履歴">
+                    <Grid Margin="14" RowDefinitions="Auto,*">
+                        <TextBlock Grid.Row="0" Text="捺印履歴（最近30件）"
+                                   FontWeight="Bold" FontSize="14" Margin="0,8,0,8"/>
+                        <DataGrid Grid.Row="1"
+                                  ItemsSource="{Binding RecentRecords}"
+                                  IsReadOnly="True" AutoGenerateColumns="False"
+                                  CanUserReorderColumns="False"
+                                  GridLinesVisibility="Horizontal">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="日時" Width="140"
+                                    Binding="{Binding SealedAt, StringFormat='{}{0:yyyy/MM/dd HH:mm}'}"/>
+                                <DataGridTextColumn Header="印鑑名" Width="100"
+                                    Binding="{Binding SealProfileName}"/>
+                                <DataGridTextColumn Header="出力ファイル" Width="*"
+                                    Binding="{Binding OutputPath}"/>
+                                <DataGridTextColumn Header="タイムスタンプ時刻" Width="150"
+                                    Binding="{Binding TimestampTime, StringFormat='{}{0:yyyy/MM/dd HH:mm}'}"/>
+                                <DataGridTextColumn Header="TSA" Width="130"
+                                    Binding="{Binding TimestampAuthority}"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+                </TabItem>
+
+            </TabControl>
+        </Grid>
+
+        <!-- ステータスバー -->
+        <Border Grid.Row="3" Background="#F0F0F0" BorderBrush="#CCCCCC"
+                BorderThickness="0,1,0,0" Padding="12,6">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="{Binding StatusMessage}"
+                           FontSize="12" Foreground="#333333" TextWrapping="Wrap"
+                           MaxLines="3"/>
+                <ProgressBar Grid.Column="1" IsIndeterminate="{Binding IsBusy}"
+                             IsVisible="{Binding IsBusy}"
+                             Width="120" Height="8" Margin="8,0,0,0"/>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

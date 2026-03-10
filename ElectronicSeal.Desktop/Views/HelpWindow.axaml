@@ -1,0 +1,248 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="ElectronicSeal.Desktop.Views.HelpWindow"
+        Title="ヘルプ - 電子印鑑システム"
+        Width="780" Height="640" MinWidth="600" MinHeight="480"
+        WindowStartupLocation="CenterOwner">
+
+    <Grid RowDefinitions="Auto,*,Auto">
+
+        <!-- ヘッダー -->
+        <Border Grid.Row="0" Background="#8B0000" Padding="16,10">
+            <TextBlock Text="電子印鑑システム ヘルプ" FontSize="17" FontWeight="Bold"
+                       Foreground="White"/>
+        </Border>
+
+        <!-- コンテンツ（タブ） -->
+        <TabControl Grid.Row="1" x:Name="HelpTabControl">
+
+            <!-- ━━━━━ タブ1: 使い方ガイド ━━━━━ -->
+            <TabItem Header="使い方ガイド">
+                <ScrollViewer Padding="20">
+                    <StackPanel Spacing="16" MaxWidth="700">
+
+                        <TextBlock Text="電子印鑑システム 使い方ガイド"
+                                   FontSize="18" FontWeight="Bold" Foreground="#8B0000"/>
+
+                        <!-- STEP 1 -->
+                        <Border Background="#FFF3E0" CornerRadius="6" Padding="14">
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="STEP 1｜印鑑プロファイルを作成する"
+                                           FontWeight="Bold" FontSize="14" Foreground="#E65100"/>
+                                <TextBlock TextWrapping="Wrap">
+                                    左パネルの「新規」ボタンをクリックして、新しい印鑑プロファイルを作成します。
+                                </TextBlock>
+                                <TextBlock TextWrapping="Wrap" Margin="0,4,0,0">
+                                    ■ プロファイル名：識別用の名前（例：田中 個人印）&#10;
+                                    ■ 印面の文字：印鑑に刻む文字（苗字など。例：田中）&#10;
+                                    ■ 日付表示：チェックすると今日の日付が印鑑に表示されます
+                                </TextBlock>
+                                <TextBlock TextWrapping="Wrap" Foreground="#888" FontSize="12">
+                                    ※ 文字は漢字2〜4文字が最もきれいに表示されます。
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- STEP 2 -->
+                        <Border Background="#E8F5E9" CornerRadius="6" Padding="14">
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="STEP 2｜電子証明書を作成する"
+                                           FontWeight="Bold" FontSize="14" Foreground="#2E7D32"/>
+                                <TextBlock TextWrapping="Wrap">
+                                    電子署名に使うデジタル証明書（RSA-4096）を生成します。これが印鑑の「実印登録」に相当する重要な操作です。
+                                </TextBlock>
+                                <TextBlock TextWrapping="Wrap">
+                                    ① 左パネルの「証明書パスワード」欄に、4文字以上のパスワードを入力&#10;
+                                    ② 「証明書を生成(RSA-4096)」ボタンをクリック&#10;
+                                    ③ 10〜30秒で証明書（.pfxファイル）が生成されます
+                                </TextBlock>
+                                <TextBlock TextWrapping="Wrap" Foreground="#555" FontSize="12">
+                                    証明書は %AppData%\ElectronicSeal\certificates\ に保存されます。&#10;
+                                    ⚠ パスワードは絶対に忘れないようにしてください。捺印のたびに必要です。
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- STEP 3 -->
+                        <Border Background="#E3F2FD" CornerRadius="6" Padding="14">
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="STEP 3｜電子証明付き印鑑画像を生成する"
+                                           FontWeight="Bold" FontSize="14" Foreground="#1565C0"/>
+                                <TextBlock TextWrapping="Wrap">
+                                    「印鑑画像生成」タブの「電子証明付き印鑑画像を生成する」ボタンをクリックします。
+                                </TextBlock>
+                                <TextBlock TextWrapping="Wrap">
+                                    生成されると：&#10;
+                                    ■ 赤い丸印の画像（PNG）が保存フォルダに保存されます&#10;
+                                    ■ その画像ファイルにデジタル署名・タイムスタンプが自動埋め込まれます&#10;
+                                    ■ 保存フォルダが自動で開きます
+                                </TextBlock>
+                                <TextBlock TextWrapping="Wrap" Foreground="#555" FontSize="12">
+                                    ※ 「RFC3161タイムスタンプを付与」にチェックを入れると、インターネット経由で
+                                    時刻認証局（TSA）からタイムスタンプを取得します。インターネット接続が必要です。
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- STEP 4 -->
+                        <Border Background="#F3E5F5" CornerRadius="6" Padding="14">
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="STEP 4｜WordやExcelに貼り付ける"
+                                           FontWeight="Bold" FontSize="14" Foreground="#6A1B9A"/>
+                                <TextBlock TextWrapping="Wrap">
+                                    生成されたPNGファイルをWordやExcelに挿入します。
+                                </TextBlock>
+                                <TextBlock TextWrapping="Wrap">
+                                    Wordの場合：「挿入」→「画像」→「このデバイス...」でPNGを選択&#10;
+                                    Excelの場合：「挿入」→「画像」→「このデバイスから」でPNGを選択&#10;
+                                    または：PNGファイルをドラッグ＆ドロップ
+                                </TextBlock>
+                                <TextBlock TextWrapping="Wrap" Foreground="#555" FontSize="12">
+                                    ポイント：画像を配置するだけでOKです。電子証明の情報はPNGファイル自体に
+                                    埋め込まれているため、ファイルを渡すだけで証明も一緒に渡されます。
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- STEP 5 -->
+                        <Border Background="#FCE4EC" CornerRadius="6" Padding="14">
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="STEP 5｜電子証明を検証する（受け取り側の操作）"
+                                           FontWeight="Bold" FontSize="14" Foreground="#880E4F"/>
+                                <TextBlock TextWrapping="Wrap">
+                                    受け取ったWord/ExcelからPNG画像を保存し、「電子証明を検証」タブで確認します。
+                                </TextBlock>
+                                <TextBlock TextWrapping="Wrap">
+                                    ① Wordから画像を右クリック→「画像として保存」でPNGを保存&#10;
+                                    ② 「電子証明を検証」タブを開く&#10;
+                                    ③ 保存したPNGファイルを「参照...」で選択&#10;
+                                    ④ 「電子証明を検証する」をクリック
+                                </TextBlock>
+                                <TextBlock TextWrapping="Wrap" Foreground="#555" FontSize="12">
+                                    検証結果：画像が改ざんされていないか・署名が有効か・タイムスタンプが正しいかを確認します。
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- ━━━━━ タブ2: 電子印の法的効力 ━━━━━ -->
+            <TabItem Header="電子印の法的効力">
+                <ScrollViewer Padding="20">
+                    <StackPanel Spacing="14" MaxWidth="700">
+
+                        <TextBlock Text="電子印鑑の法的効力について"
+                                   FontSize="18" FontWeight="Bold" Foreground="#8B0000"/>
+
+                        <Border Background="#FFF8E1" CornerRadius="6" Padding="14">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="電子署名法（日本）について"
+                                           FontWeight="Bold" FontSize="14"/>
+                                <TextBlock TextWrapping="Wrap">
+                                    日本では「電子署名及び認証業務に関する法律」（電子署名法、2001年施行）により、
+                                    適切な電子署名を施した電子文書は、手書き署名・押印と同等の法的効力を持ちます。
+                                </TextBlock>
+                                <TextBlock TextWrapping="Wrap" FontWeight="Bold" Foreground="#8B0000">
+                                    電子署名法 第3条（推定規定）：
+                                </TextBlock>
+                                <Border Background="White" CornerRadius="4" Padding="10"
+                                        BorderBrush="#DDD" BorderThickness="1">
+                                    <TextBlock TextWrapping="Wrap" FontSize="12">
+                                        「電磁的記録であって情報を表すために作成されたものは、
+                                        当該電磁的記録に記録された情報について本人による一定の
+                                        電子署名（これを行うために必要な符号及び物件を適正に
+                                        管理して行うものに限る。）が行われているときは、真正に
+                                        成立したものと推定する。」
+                                    </TextBlock>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="#E8F5E9" CornerRadius="6" Padding="14">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="法的効力に必要な2つの要件"
+                                           FontWeight="Bold" FontSize="14"/>
+                                <TextBlock TextWrapping="Wrap">
+                                    電子署名法が定める法的効力の要件は次の2点です：
+                                </TextBlock>
+                                <StackPanel Spacing="6" Margin="8,0,0,0">
+                                    <TextBlock TextWrapping="Wrap">
+                                        ① 当該情報が「その措置を行った者」の作成に係ることを示すこと
+                                        （＝ 誰が押印したかが特定できること）
+                                    </TextBlock>
+                                    <TextBlock TextWrapping="Wrap">
+                                        ② 当該情報について改変が行われていないかどうかを確認できること
+                                        （＝ 押印後に文書が改ざんされていないことが検証できること）
+                                    </TextBlock>
+                                </StackPanel>
+                                <TextBlock TextWrapping="Wrap" Foreground="#2E7D32" FontWeight="Bold" Margin="0,4,0,0">
+                                    本システムでは、X.509証明書による電子署名（要件①）と
+                                    SHA-256ハッシュによる改ざん検知（要件②）の両方を実装しています。
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="#E3F2FD" CornerRadius="6" Padding="14">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="RFC3161タイムスタンプとは"
+                                           FontWeight="Bold" FontSize="14"/>
+                                <TextBlock TextWrapping="Wrap">
+                                    RFC3161は「信頼できる第三者機関（時刻認証局 TSA）が、ある電子データが
+                                    特定の時刻に存在したことを証明する」国際標準プロトコルです。
+                                </TextBlock>
+                                <TextBlock TextWrapping="Wrap">
+                                    タイムスタンプを付与することで：&#10;
+                                    ■ 「いつ」その印鑑画像が生成されたかを第三者が証明&#10;
+                                    ■ 後からの日付改ざんを防止&#10;
+                                    ■ ISO9001文書管理における「記録の管理」要件を満たす根拠になり得る
+                                </TextBlock>
+                                <TextBlock TextWrapping="Wrap" Foreground="#555" FontSize="12">
+                                    本システムはFreeTSA.org（無料のオープンな時刻認証局）を使用しています。
+                                    法的に認定された時刻認証局（セコムトラストシステムズ等）が必要な場合は、
+                                    TSA URLを変更することで対応できます。
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="#FBE9E7" CornerRadius="6" Padding="14">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="注意事項・使用上の制限"
+                                           FontWeight="Bold" FontSize="14" Foreground="#BF360C"/>
+                                <TextBlock TextWrapping="Wrap">
+                                    ■ 本システムは「自己署名証明書」を使用します。認証局（CA）による
+                                    認定を受けていないため、裁判等の公的な場での証拠力は限定的です。
+                                </TextBlock>
+                                <TextBlock TextWrapping="Wrap">
+                                    ■ ISO9001等の社内文書管理・内部承認フローでの使用を主な用途としています。
+                                </TextBlock>
+                                <TextBlock TextWrapping="Wrap">
+                                    ■ 法的に完全な電子署名が必要な場合（電子契約等）は、
+                                    マイナンバーカードや認定認証局の証明書の利用を検討してください。
+                                </TextBlock>
+                                <TextBlock TextWrapping="Wrap">
+                                    ■ 秘密鍵（PFXファイル）の管理は厳重に行ってください。
+                                    漏洩した場合、第三者がなりすまし捺印できてしまいます。
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+        </TabControl>
+
+        <!-- フッター -->
+        <Border Grid.Row="2" Background="#F5F5F5" BorderBrush="#CCCCCC"
+                BorderThickness="0,1,0,0" Padding="16,8">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" FontSize="12" Foreground="#666"
+                           Text="ElectronicSeal v1.0 | .NET 9 + Avalonia UI"/>
+                <Button Grid.Column="1" Content="閉じる" Padding="20,6"
+                        x:Name="CloseButton"/>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>
