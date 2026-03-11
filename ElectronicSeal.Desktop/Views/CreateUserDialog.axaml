@@ -1,0 +1,63 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:ElectronicSeal.Desktop.ViewModels"
+        x:Class="ElectronicSeal.Desktop.Views.CreateUserDialog"
+        x:DataType="vm:CreateUserViewModel"
+        Title="ユーザーの追加"
+        Width="380" Height="420"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner">
+
+    <Grid RowDefinitions="Auto,*,Auto">
+
+        <Border Grid.Row="0" Background="#8B0000" Padding="16,10">
+            <TextBlock Text="新しいユーザーを追加" FontSize="16" FontWeight="Bold"
+                       Foreground="White" HorizontalAlignment="Center"/>
+        </Border>
+
+        <ScrollViewer Grid.Row="1">
+            <StackPanel Margin="24,20" Spacing="12">
+
+                <TextBlock Text="ログインID（英数字）:" FontSize="12" Foreground="#555"/>
+                <TextBox Text="{Binding LoginId}" Watermark="例: tanaka" FontSize="13"/>
+
+                <TextBlock Text="表示名:" FontSize="12" Foreground="#555"/>
+                <TextBox Text="{Binding DisplayName}" Watermark="例: 田中 太郎" FontSize="13"/>
+
+                <TextBlock Text="印鑑の文字（苗字）:" FontSize="12" Foreground="#555"/>
+                <TextBox Text="{Binding SealText}" Watermark="例: 田中" FontSize="13"/>
+
+                <TextBlock Text="初期パスワード:" FontSize="12" Foreground="#555"/>
+                <TextBox Text="{Binding InitialPassword}" PasswordChar="●"
+                         Watermark="6文字以上" FontSize="13"/>
+
+                <CheckBox IsChecked="{Binding IsAdmin}" Content="管理者権限を付与する" FontSize="13"/>
+
+                <Border Background="#E3F2FD" CornerRadius="4" Padding="10">
+                    <TextBlock TextWrapping="Wrap" FontSize="11" Foreground="#1565C0"
+                               Text="ユーザーは初回ログイン時にパスワードの変更を求められます。"/>
+                </Border>
+
+                <Border IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                        Background="#FFEBEE" CornerRadius="4" Padding="10,8">
+                    <TextBlock Text="{Binding ErrorMessage}" FontSize="12"
+                               Foreground="#C62828" TextWrapping="Wrap"/>
+                </Border>
+
+            </StackPanel>
+        </ScrollViewer>
+
+        <Border Grid.Row="2" Background="#F5F5F5" BorderBrush="#CCCCCC"
+                BorderThickness="0,1,0,0" Padding="16,12">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                <Button Content="キャンセル" Padding="16,6" x:Name="CancelButton"/>
+                <Button Content="作成する"
+                        Command="{Binding CreateCommand}"
+                        IsEnabled="{Binding !IsBusy}"
+                        Background="#8B0000" Foreground="White"
+                        Padding="16,6" FontWeight="Bold"/>
+            </StackPanel>
+        </Border>
+
+    </Grid>
+</Window>

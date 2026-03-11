@@ -20,6 +20,23 @@ public partial class MainWindowViewModel : ViewModelBase
     private readonly SealImageService _imageService = new();
     private readonly AuditLogService _auditService = new();
     private readonly TimestampService _timestampService = new();
+    private readonly SupabaseLogService _supabaseLog = new();
+    private readonly UserAuthService _userAuthService = new();
+
+    // ──── ログインユーザー ────
+    public string CurrentUserName => AppSession.CurrentUser?.DisplayLabel ?? "";
+    public string CurrentUserSealText => AppSession.CurrentUser?.SealText ?? "";
+    public bool IsAdmin => AppSession.CurrentUser?.IsAdmin ?? false;
+
+    // ──── 管理者: ユーザー管理 ────
+    [ObservableProperty] private ObservableCollection<AppUser> _allUsers = [];
+    [ObservableProperty] private AppUser? _selectedAdminUser;
+
+    // ──── 管理者: サーバーログ ────
+    [ObservableProperty] private ObservableCollection<SealGenerationLog> _serverGenerationLogs = [];
+    [ObservableProperty] private ObservableCollection<SealStampingLog> _serverStampingLogs = [];
+    [ObservableProperty] private bool _isLoadingServerLogs = false;
+    [ObservableProperty] private string _serverLogStatus = "「更新」ボタンを押してログを取得してください。";
 
     // ──── プロファイル管理 ────
     [ObservableProperty] private ObservableCollection<SealProfile> _profiles = [];
@@ -56,6 +73,7 @@ public partial class MainWindowViewModel : ViewModelBase
         var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
         OutputDirectory = Path.Combine(appData, "ElectronicSeal", "seals");
         _ = LoadProfilesAsync();
+        if (IsAdmin) _ = LoadAllUsersAsync();
     }
 
     private async Task LoadProfilesAsync()
@@ -77,11 +95,11 @@ public partial class MainWindowViewModel : ViewModelBase
     public void RefreshPreview(SealProfile? profile = null)
     {
         var p = profile ?? SelectedProfile;
-        if (p == null || string.IsNullOrWhiteSpace(p.SealText)) return;
+        if (string.IsNullOrWhiteSpace(CurrentUserSealText)) return;
         try
         {
             var pngBytes = _imageService.GeneratePersonalSeal(
-                p.SealText, sizePixels: 200, showDate: p.ShowDate, sealDate: DateTime.Today);
+                CurrentUserSealText, sizePixels: 200, showDate: p?.ShowDate ?? false, sealDate: DateTime.Today);
             using var ms = new MemoryStream(pngBytes);
             SealPreviewBitmap = new Bitmap(ms);
         }
@@ -104,12 +122,16 @@ public partial class MainWindowViewModel : ViewModelBase
         StatusMessage = "電子証明付き印鑑画像を生成中...";
         try
         {
-            // Step1: 印鑑PNG（視覚的な画像）を生成
+            // 透かし・管理ログ用のユニークID生成
+            var sealId = Guid.NewGuid().ToString();
+
+            // Step1: 印鑑PNG（透かしID入り）を生成
             var rawPng = _imageService.GeneratePersonalSeal(
-                SelectedProfile!.SealText,
+                CurrentUserSealText,
                 sizePixels: 300,
-                showDate: SelectedProfile.ShowDate,
-                sealDate: DateTime.Today);
+                showDate: SelectedProfile!.ShowDate,
+                sealDate: DateTime.Today,
+                sealId: sealId);
 
             // Step2: 電子証明（署名・タイムスタンプ）を埋め込む
             var proofService = new SealImageProofService(
@@ -120,7 +142,7 @@ public partial class MainWindowViewModel : ViewModelBase
 
             // Step3: ファイル保存
             var outputPath = await proofService.SaveSignedSealAsync(
-                signedPng, OutputDirectory, SelectedProfile!);
+                signedPng, OutputDirectory, SelectedProfile!, CurrentUserSealText);
             record.OutputPath = outputPath;
 
             LastGeneratedPath = outputPath;
@@ -131,11 +153,19 @@ public partial class MainWindowViewModel : ViewModelBase
             using var ms = new MemoryStream(signedPng);
             SealPreviewBitmap = new Bitmap(ms);
 
+            // Step5: Supabaseに生成ログを送信（バックグラウンド・エラー無視）
+            _ = _supabaseLog.LogSealGenerationAsync(
+                sealId,
+                SelectedProfile!.Name,
+                CurrentUserSealText,
+                Environment.UserName,
+                Environment.MachineName);
+
             var tsInfo = record.TimestampTime.HasValue
                 ? $"\nタイムスタンプ: {record.TimestampTime.Value.ToLocalTime():yyyy/MM/dd HH:mm:ss} ({record.TimestampAuthority})"
                 : "\n（オフライン：タイムスタンプなし）";
 
-            StatusMessage = $"生成完了！\n保存先: {outputPath}{tsInfo}\n\nこのPNGをWordやExcelにコピー&ペーストまたは挿入してください。";
+            StatusMessage = $"生成完了！\n保存先: {outputPath}{tsInfo}\n管理ID: {sealId[..8]}\n\nこのPNGをWordやExcelにコピー&ペーストまたは挿入してください。";
 
             // 保存フォルダを自動で開く
             OpenFolder(OutputDirectory);
@@ -231,13 +261,24 @@ public partial class MainWindowViewModel : ViewModelBase
         StatusMessage = "PDF捺印処理中...";
         try
         {
+            var sealId = Guid.NewGuid().ToString();
             var pdfService = new PdfSealService(
                 _imageService, _certService, _timestampService, _auditService);
             var record = await pdfService.SealPdfAsync(
                 InputPdfPath, OutputPdfPath, SelectedProfile!, PfxPassword,
-                useTimestamp: UseTimestamp);
+                useTimestamp: UseTimestamp, sealId: sealId);
 
-            StatusMessage = $"PDF捺印完了！\n出力: {record.OutputPath}";
+            // Supabaseに捺印ログを送信（バックグラウンド・エラー無視）
+            _ = _supabaseLog.LogSealStampingAsync(
+                sealId,
+                SelectedProfile!.Name,
+                CurrentUserSealText,
+                Environment.UserName,
+                Environment.MachineName,
+                Path.GetFileName(InputPdfPath),
+                record.DocumentHash ?? "");
+
+            StatusMessage = $"PDF捺印完了！\n出力: {record.OutputPath}\n管理ID: {sealId[..8]}";
             RecentRecords.Insert(0, record);
             if (RecentRecords.Count > 30) RecentRecords.RemoveAt(30);
         }
@@ -304,6 +345,99 @@ public partial class MainWindowViewModel : ViewModelBase
         Profiles.Remove(SelectedProfile);
         SelectedProfile = Profiles.FirstOrDefault();
         StatusMessage = $"プロファイル「{name}」を削除しました。";
+    }
+
+    // ════════════════════════════════════
+    // ユーザー管理（管理者専用）
+    // ════════════════════════════════════
+
+    private async Task LoadAllUsersAsync()
+    {
+        var users = await _userAuthService.GetAllUsersAsync();
+        AllUsers = new ObservableCollection<AppUser>(users);
+    }
+
+    [RelayCommand]
+    private async Task AddUserAsync()
+    {
+        var dialog = new ElectronicSeal.Desktop.Views.CreateUserDialog();
+        var mainWindow = Avalonia.Application.Current?.ApplicationLifetime is
+            Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime lt
+            ? lt.MainWindow : null;
+        var result = await dialog.ShowDialog<bool?>(mainWindow);
+        if (result == true)
+            await LoadAllUsersAsync();
+    }
+
+    [RelayCommand]
+    private async Task DeleteAdminUserAsync()
+    {
+        if (SelectedAdminUser == null) return;
+        if (SelectedAdminUser.Id == AppSession.CurrentUser?.Id)
+        {
+            StatusMessage = "自分自身は削除できません。";
+            return;
+        }
+        var success = await _userAuthService.DeleteUserAsync(SelectedAdminUser.Id);
+        if (success)
+        {
+            AllUsers.Remove(SelectedAdminUser);
+            SelectedAdminUser = null;
+            StatusMessage = "ユーザーを削除しました。";
+        }
+    }
+
+    [RelayCommand]
+    private void Logout()
+    {
+        AppSession.CurrentUser = null;
+        if (Avalonia.Application.Current?.ApplicationLifetime is
+            Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime lt)
+        {
+            var loginWindow = new ElectronicSeal.Desktop.Views.LoginWindow();
+            loginWindow.Closed += (_, _) =>
+            {
+                if (AppSession.CurrentUser == null)
+                {
+                    lt.Shutdown();
+                    return;
+                }
+                var mainWindow = new ElectronicSeal.Desktop.Views.MainWindow
+                {
+                    DataContext = new MainWindowViewModel()
+                };
+                lt.MainWindow = mainWindow;
+                mainWindow.Show();
+            };
+            lt.MainWindow?.Close();
+            lt.MainWindow = loginWindow;
+            loginWindow.Show();
+        }
+    }
+
+    // ════════════════════════════════════
+    // サーバーログ閲覧（管理者専用）
+    // ════════════════════════════════════
+
+    [RelayCommand]
+    private async Task RefreshServerLogsAsync()
+    {
+        if (!IsAdmin) return;
+        IsLoadingServerLogs = true;
+        ServerLogStatus = "サーバーからログを取得中...";
+        try
+        {
+            var gens = await _supabaseLog.GetSealGenerationsAsync();
+            var stamps = await _supabaseLog.GetSealStampingsAsync();
+            ServerGenerationLogs = new ObservableCollection<SealGenerationLog>(gens);
+            ServerStampingLogs = new ObservableCollection<SealStampingLog>(stamps);
+            ServerLogStatus = $"PNG生成: {gens.Count}件　PDF捺印: {stamps.Count}件　（最終更新: {DateTime.Now:HH:mm:ss}）";
+        }
+        catch (Exception ex)
+        {
+            ServerLogStatus = $"取得エラー: {ex.Message}";
+        }
+        finally { IsLoadingServerLogs = false; }
     }
 
     // ════════════════════════════════════

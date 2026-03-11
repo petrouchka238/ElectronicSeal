@@ -25,7 +25,8 @@ public partial class MainWindow : Window
 
         // ── メニュー ──
         WireMenuItem("HelpGuideMenuItem",  () => OpenHelp(0));
-        WireMenuItem("HelpLegalMenuItem",  () => OpenHelp(1));
+        WireMenuItem("HelpProofMenuItem",  () => OpenHelp(1));
+        WireMenuItem("HelpLegalMenuItem",  () => OpenHelp(2));
         WireMenuItem("AboutMenuItem",      () => OpenHelp(0));
         WireMenuItem("OpenFolderMenuItem", OnOpenFolderMenuClicked);
         WireMenuItem("ExitMenuItem",       () => Close());

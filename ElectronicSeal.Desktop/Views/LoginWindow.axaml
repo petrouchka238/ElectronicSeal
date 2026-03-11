@@ -1,0 +1,117 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:ElectronicSeal.Desktop.ViewModels"
+        x:Class="ElectronicSeal.Desktop.Views.LoginWindow"
+        x:DataType="vm:LoginViewModel"
+        Title="電子印鑑システム - ログイン"
+        Width="420" Height="520"
+        CanResize="False"
+        WindowStartupLocation="CenterScreen">
+
+    <Grid RowDefinitions="Auto,*">
+
+        <!-- ヘッダー -->
+        <Border Grid.Row="0" Background="#8B0000" Padding="20,16">
+            <StackPanel Spacing="4">
+                <TextBlock Text="電子印鑑システム" FontSize="22" FontWeight="Bold"
+                           Foreground="White" HorizontalAlignment="Center"/>
+                <TextBlock Text="ElectronicSeal" FontSize="12" Foreground="#FFD0D0"
+                           HorizontalAlignment="Center"/>
+            </StackPanel>
+        </Border>
+
+        <!-- ログインフォーム -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="36,28,36,20" Spacing="16">
+
+                <!-- ===== 通常ログインパネル ===== -->
+                <StackPanel Spacing="14"
+                            IsVisible="{Binding !IsChangingPassword}">
+
+                    <TextBlock Text="ログイン" FontSize="18" FontWeight="Bold"
+                               HorizontalAlignment="Center" Foreground="#333"/>
+
+                    <!-- 初回セットアップ追加フィールド -->
+                    <StackPanel IsVisible="{Binding IsFirstRunSetup}" Spacing="10">
+                        <Border Background="#FFF3E0" CornerRadius="4" Padding="10">
+                            <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="#E65100"
+                                       Text="初回セットアップ: 管理者アカウントを作成します。&#10;印鑑の文字（苗字）も設定してください。"/>
+                        </Border>
+                        <TextBlock Text="表示名（任意）:" FontSize="12" Foreground="#555"/>
+                        <TextBox Text="{Binding SetupDisplayName}" Watermark="例: 田中 太郎" FontSize="13"/>
+                        <TextBlock Text="印鑑の文字（苗字）:" FontSize="12" Foreground="#555"/>
+                        <TextBox Text="{Binding SetupSealText}" Watermark="例: 田中" FontSize="13"/>
+                    </StackPanel>
+
+                    <TextBlock Text="ログインID:" FontSize="12" Foreground="#555"/>
+                    <TextBox Text="{Binding LoginId}" Watermark="ログインIDを入力" FontSize="14"/>
+
+                    <TextBlock Text="パスワード:" FontSize="12" Foreground="#555"/>
+                    <TextBox Text="{Binding Password}" PasswordChar="●"
+                             Watermark="パスワードを入力" FontSize="14"/>
+
+                    <!-- 初回セットアップ時のボタン -->
+                    <Button IsVisible="{Binding IsFirstRunSetup}"
+                            Content="管理者アカウントを作成"
+                            Command="{Binding LoginCommand}"
+                            IsEnabled="{Binding !IsBusy}"
+                            Background="#8B0000" Foreground="White"
+                            FontSize="15" FontWeight="Bold"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center"
+                            Padding="0,12"/>
+                    <!-- 通常ログインボタン -->
+                    <Button IsVisible="{Binding !IsFirstRunSetup}"
+                            Content="ログイン"
+                            Command="{Binding LoginCommand}"
+                            IsEnabled="{Binding !IsBusy}"
+                            Background="#8B0000" Foreground="White"
+                            FontSize="15" FontWeight="Bold"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center"
+                            Padding="0,12"/>
+                </StackPanel>
+
+                <!-- ===== パスワード変更パネル ===== -->
+                <StackPanel Spacing="14"
+                            IsVisible="{Binding IsChangingPassword}">
+
+                    <TextBlock Text="パスワードの変更" FontSize="18" FontWeight="Bold"
+                               HorizontalAlignment="Center" Foreground="#333"/>
+
+                    <TextBlock Text="新しいパスワード（6文字以上）:" FontSize="12" Foreground="#555"/>
+                    <TextBox Text="{Binding NewPassword}" PasswordChar="●"
+                             Watermark="新しいパスワード" FontSize="14"/>
+
+                    <TextBlock Text="確認（もう一度入力）:" FontSize="12" Foreground="#555"/>
+                    <TextBox Text="{Binding ConfirmPassword}" PasswordChar="●"
+                             Watermark="パスワードを再入力" FontSize="14"/>
+
+                    <Button Content="パスワードを変更してログイン"
+                            Command="{Binding ChangePasswordCommand}"
+                            IsEnabled="{Binding !IsBusy}"
+                            Background="#8B0000" Foreground="White"
+                            FontSize="14" FontWeight="Bold"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center"
+                            Padding="0,12"/>
+                </StackPanel>
+
+                <!-- エラーメッセージ -->
+                <Border IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                        Background="#FFEBEE" CornerRadius="4" Padding="12,8">
+                    <TextBlock Text="{Binding ErrorMessage}"
+                               FontSize="12" Foreground="#C62828"
+                               TextWrapping="Wrap" HorizontalAlignment="Center"/>
+                </Border>
+
+                <!-- プログレス -->
+                <ProgressBar IsIndeterminate="{Binding IsBusy}"
+                             IsVisible="{Binding IsBusy}"
+                             Height="4"/>
+
+            </StackPanel>
+        </ScrollViewer>
+
+    </Grid>
+</Window>

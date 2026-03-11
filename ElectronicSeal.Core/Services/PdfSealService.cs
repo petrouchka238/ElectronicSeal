@@ -57,18 +57,20 @@ public class PdfSealService
         float x = 400f,
         float y = 100f,
         float sealSize = 80f,
-        bool useTimestamp = true)
+        bool useTimestamp = true,
+        string? sealId = null)
     {
         // 1. 証明書の読み込み
         var cert = _certService.LoadCertificate(profile.CertificatePath, pfxPassword);
         var certInfo = _certService.GetCertificateInfo(cert);
 
-        // 2. 印鑑画像の生成（200x200px PNG）
+        // 2. 印鑑画像の生成（200x200px PNG、透かしID付き）
         var sealImageBytes = _imageService.GeneratePersonalSeal(
             profile.SealText,
             sizePixels: 200,
             showDate: profile.ShowDate,
-            sealDate: DateTime.Today);
+            sealDate: DateTime.Today,
+            sealId: sealId);
 
         // 3. 入力PDFのハッシュ計算（署名前）
         var inputBytes = await File.ReadAllBytesAsync(inputPdfPath);

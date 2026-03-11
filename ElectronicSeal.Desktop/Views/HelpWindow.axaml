@@ -18,8 +18,8 @@
 
             <!-- ━━━━━ タブ1: 使い方ガイド ━━━━━ -->
             <TabItem Header="使い方ガイド">
-                <ScrollViewer Padding="20">
-                    <StackPanel Spacing="16" MaxWidth="700">
+                <ScrollViewer>
+                    <StackPanel Spacing="16" MaxWidth="700" Margin="20,20,20,40">
 
                         <TextBlock Text="電子印鑑システム 使い方ガイド"
                                    FontSize="18" FontWeight="Bold" Foreground="#8B0000"/>
@@ -27,18 +27,18 @@
                         <!-- STEP 1 -->
                         <Border Background="#FFF3E0" CornerRadius="6" Padding="14">
                             <StackPanel Spacing="6">
-                                <TextBlock Text="STEP 1｜印鑑プロファイルを作成する"
+                                <TextBlock Text="STEP 1｜ログインする"
                                            FontWeight="Bold" FontSize="14" Foreground="#E65100"/>
                                 <TextBlock TextWrapping="Wrap">
-                                    左パネルの「新規」ボタンをクリックして、新しい印鑑プロファイルを作成します。
+                                    アプリを起動すると、ログイン画面が表示されます。管理者から案内されたログインIDとパスワードを入力してください。
                                 </TextBlock>
                                 <TextBlock TextWrapping="Wrap" Margin="0,4,0,0">
-                                    ■ プロファイル名：識別用の名前（例：田中 個人印）&#10;
-                                    ■ 印面の文字：印鑑に刻む文字（苗字など。例：田中）&#10;
-                                    ■ 日付表示：チェックすると今日の日付が印鑑に表示されます
+                                    ■ ログインID：管理者が設定した英数字のID（例：tanaka）&#10;
+                                    ■ パスワード：初回は管理者から教えてもらった初期パスワード&#10;
+                                    ■ 初回ログイン時は新しいパスワードへの変更が求められます
                                 </TextBlock>
-                                <TextBlock TextWrapping="Wrap" Foreground="#888" FontSize="12">
-                                    ※ 文字は漢字2〜4文字が最もきれいに表示されます。
+                                <TextBlock TextWrapping="Wrap" Foreground="#555" FontSize="12">
+                                    ※ あなたの印鑑に使う苗字は管理者が設定済みです。自分で変更することはできません。
                                 </TextBlock>
                             </StackPanel>
                         </Border>
@@ -49,7 +49,7 @@
                                 <TextBlock Text="STEP 2｜電子証明書を作成する"
                                            FontWeight="Bold" FontSize="14" Foreground="#2E7D32"/>
                                 <TextBlock TextWrapping="Wrap">
-                                    電子署名に使うデジタル証明書（RSA-4096）を生成します。これが印鑑の「実印登録」に相当する重要な操作です。
+                                    電子署名に使うデジタル証明書（RSA-4096）を生成します。これが印鑑の「実印登録」に相当する重要な操作で、最初に一度だけ行います。
                                 </TextBlock>
                                 <TextBlock TextWrapping="Wrap">
                                     ① 左パネルの「証明書パスワード」欄に、4文字以上のパスワードを入力&#10;
@@ -58,7 +58,7 @@
                                 </TextBlock>
                                 <TextBlock TextWrapping="Wrap" Foreground="#555" FontSize="12">
                                     証明書は %AppData%\ElectronicSeal\certificates\ に保存されます。&#10;
-                                    ⚠ パスワードは絶対に忘れないようにしてください。捺印のたびに必要です。
+                                    ⚠ パスワードは絶対に忘れないようにしてください。印鑑生成のたびに必要です。
                                 </TextBlock>
                             </StackPanel>
                         </Border>
@@ -128,10 +128,165 @@
                 </ScrollViewer>
             </TabItem>
 
-            <!-- ━━━━━ タブ2: 電子印の法的効力 ━━━━━ -->
+            <!-- ━━━━━ タブ2: 証明の仕組み ━━━━━ -->
+            <TabItem Header="証明の仕組み">
+                <ScrollViewer>
+                    <StackPanel Spacing="16" MaxWidth="700" Margin="20,20,20,40">
+
+                        <TextBlock Text="印鑑の証明が成立する仕組み"
+                                   FontSize="18" FontWeight="Bold" Foreground="#8B0000"/>
+
+                        <TextBlock TextWrapping="Wrap" Foreground="#444" FontSize="13">
+                            このシステムでは「印鑑画像をコピーして別の文書に貼り付ける」不正使用に対し、
+                            複数の層で証明・追跡できる仕組みを備えています。
+                        </TextBlock>
+
+                        <!-- 仕組み1: PNG内の電子証明 -->
+                        <Border Background="#E8F5E9" CornerRadius="6" Padding="14">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="① PNG画像の中に電子証明が埋め込まれている"
+                                           FontWeight="Bold" FontSize="14" Foreground="#2E7D32"/>
+                                <TextBlock TextWrapping="Wrap">
+                                    生成された印鑑PNGファイルには、目には見えない形で以下の情報が埋め込まれています：
+                                </TextBlock>
+                                <Border Background="White" CornerRadius="4" Padding="10"
+                                        BorderBrush="#C8E6C9" BorderThickness="1">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock TextWrapping="Wrap" FontSize="12">
+                                            ■ 誰が生成したか（ログインユーザー名・パソコン名）&#10;
+                                            ■ いつ生成したか（RFC3161 第三者タイムスタンプ）&#10;
+                                            ■ 画像が改ざんされていないことの証明（SHA-256ハッシュ）&#10;
+                                            ■ 本人確認のデジタル署名（RSA-4096）
+                                        </TextBlock>
+                                    </StackPanel>
+                                </Border>
+                                <TextBlock TextWrapping="Wrap" Foreground="#2E7D32" FontSize="12">
+                                    → 「電子証明を検証」タブで、受け取ったPNG画像がいつ・誰によって
+                                    生成されたものかを確認できます。
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 仕組み2: 透かしID -->
+                        <Border Background="#E3F2FD" CornerRadius="6" Padding="14">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="② 印鑑画像に「追跡用ID」が刻まれている"
+                                           FontWeight="Bold" FontSize="14" Foreground="#1565C0"/>
+                                <TextBlock TextWrapping="Wrap">
+                                    印鑑を生成するたびに、ユニークな管理IDが自動で割り当てられます。
+                                    このIDは印鑑の外枠の下部に薄く小さく描かれています。
+                                </TextBlock>
+                                <Border Background="White" CornerRadius="4" Padding="10"
+                                        BorderBrush="#BBDEFB" BorderThickness="1">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="【不正使用のシナリオと検出の例】"
+                                                   FontWeight="Bold" FontSize="12"/>
+                                        <TextBlock TextWrapping="Wrap" FontSize="12">
+                                            例：AさんがBさんのWord文書に、Aさんの印鑑画像を勝手にコピー＆貼り付けした場合
+                                        </TextBlock>
+                                        <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="#1565C0">
+                                            → 印鑑画像には「Aさんが〇月〇日に生成した印鑑」という証明が入ったまま&#10;
+                                            → 管理サーバーの記録に「このIDはAさんが〇月〇日に生成した」と残る&#10;
+                                            → BさんのWord文書への捺印記録は存在しない&#10;
+                                            → 「不正にコピーされた」ことが証明できる
+                                        </TextBlock>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 仕組み3: 管理サーバーのログ -->
+                        <Border Background="#F3E5F5" CornerRadius="6" Padding="14">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="③ 管理サーバーに生成・捺印の記録が残る"
+                                           FontWeight="Bold" FontSize="14" Foreground="#6A1B9A"/>
+                                <TextBlock TextWrapping="Wrap">
+                                    印鑑を生成するたび・PDFに捺印するたびに、以下の情報が管理サーバー（Supabase）に自動送信・記録されます：
+                                </TextBlock>
+                                <Border Background="White" CornerRadius="4" Padding="10"
+                                        BorderBrush="#E1BEE7" BorderThickness="1">
+                                    <TextBlock TextWrapping="Wrap" FontSize="12">
+                                        ■ 管理ID（透かしIDと同じもの）&#10;
+                                        ■ ログインしていたユーザー名&#10;
+                                        ■ 操作したパソコン名&#10;
+                                        ■ 捺印したファイルの名前&#10;
+                                        ■ 日時
+                                    </TextBlock>
+                                </Border>
+                                <TextBlock TextWrapping="Wrap" Foreground="#6A1B9A" FontSize="12">
+                                    → 管理者はSupabaseの管理画面でいつでも全ユーザーの捺印履歴を確認できます。&#10;
+                                    → オフライン時は記録が送信されませんが、印鑑内の電子証明は引き続き有効です。
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 仕組み4: ユーザー管理 -->
+                        <Border Background="#FFF8E1" CornerRadius="6" Padding="14">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="④ 他人の苗字の印鑑は使えない"
+                                           FontWeight="Bold" FontSize="14" Foreground="#F57F17"/>
+                                <TextBlock TextWrapping="Wrap">
+                                    ログイン認証により、ユーザーは管理者が割り当てた自分の苗字の印鑑しか使用できません。
+                                </TextBlock>
+                                <Border Background="White" CornerRadius="4" Padding="10"
+                                        BorderBrush="#FFE082" BorderThickness="1">
+                                    <TextBlock TextWrapping="Wrap" FontSize="12">
+                                        ■ 印鑑の文字（苗字）は管理者がサーバーで設定&#10;
+                                        ■ ユーザーは自分の苗字を変更できない&#10;
+                                        ■ 他の人のアカウントでログインするにはパスワードが必要&#10;
+                                        ■ 不審なログインはパスワード変更で対応可能
+                                    </TextBlock>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- まとめ -->
+                        <Border Background="#FFEBEE" CornerRadius="6" Padding="14" Margin="0,0,0,20">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="証明の全体像（まとめ）"
+                                           FontWeight="Bold" FontSize="14" Foreground="#B71C1C"/>
+                                <TextBlock TextWrapping="Wrap">
+                                    正規に捺印された文書には、以下の3層の証明があります：
+                                </TextBlock>
+                                <Border Background="White" CornerRadius="4" Padding="12"
+                                        BorderBrush="#FFCDD2" BorderThickness="1">
+                                    <StackPanel Spacing="8">
+                                        <TextBlock TextWrapping="Wrap" FontWeight="Bold" FontSize="12">
+                                            【第1層】PNG画像内の電子証明
+                                        </TextBlock>
+                                        <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="#555" Margin="8,0,0,0">
+                                            誰が・いつ生成したか→画像内に署名・タイムスタンプが存在する
+                                        </TextBlock>
+                                        <TextBlock TextWrapping="Wrap" FontWeight="Bold" FontSize="12">
+                                            【第2層】透かしID（画像に刻まれた追跡番号）
+                                        </TextBlock>
+                                        <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="#555" Margin="8,0,0,0">
+                                            どの印鑑か→IDで管理サーバーのログと照合できる
+                                        </TextBlock>
+                                        <TextBlock TextWrapping="Wrap" FontWeight="Bold" FontSize="12">
+                                            【第3層】管理サーバーのログ（Supabase）
+                                        </TextBlock>
+                                        <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="#555" Margin="8,0,0,0">
+                                            いつ・どのファイルに捺印したか→記録が残り、不正使用を検出できる
+                                        </TextBlock>
+                                    </StackPanel>
+                                </Border>
+                                <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="#888">
+                                    ※ 印鑑画像を画面キャプチャなどで複製しても、電子証明は元の生成者のものが
+                                    残ります。管理サーバーに捺印記録のない文書への使用は「不正コピー」として
+                                    識別できます。
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- ━━━━━ タブ3: 電子印の法的効力 ━━━━━ -->
             <TabItem Header="電子印の法的効力">
-                <ScrollViewer Padding="20">
-                    <StackPanel Spacing="14" MaxWidth="700">
+                <ScrollViewer>
+                    <StackPanel Spacing="14" MaxWidth="700" Margin="20,20,20,40">
 
                         <TextBlock Text="電子印鑑の法的効力について"
                                    FontSize="18" FontWeight="Bold" Foreground="#8B0000"/>

@@ -309,11 +309,15 @@ public class SealImageProofService
 
     /// <summary>証明が埋め込まれたPNGをファイルに保存する</summary>
     public async Task<string> SaveSignedSealAsync(
-        byte[] signedPng, string outputDirectory, SealProfile profile)
+        byte[] signedPng, string outputDirectory, SealProfile profile,
+        string? sealTextOverride = null)
     {
         Directory.CreateDirectory(outputDirectory);
         var ts = DateTime.Now.ToString("yyyyMMdd_HHmmss");
-        var name = $"seal_{Sanitize(profile.SealText)}_{ts}.png";
+        var text = Sanitize(sealTextOverride ?? profile.SealText);
+        var name = string.IsNullOrEmpty(text)
+            ? $"seal_{ts}.png"
+            : $"seal_{text}_{ts}.png";
         var path = Path.Combine(outputDirectory, name);
         await File.WriteAllBytesAsync(path, signedPng);
         return path;

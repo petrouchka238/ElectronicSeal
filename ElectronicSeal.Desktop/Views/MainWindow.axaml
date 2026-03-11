@@ -24,6 +24,7 @@
             </MenuItem>
             <MenuItem Header="ヘルプ(_H)">
                 <MenuItem Header="使い方ガイド(_G)" x:Name="HelpGuideMenuItem"/>
+                <MenuItem Header="証明の仕組み(_P)" x:Name="HelpProofMenuItem"/>
                 <MenuItem Header="電子印の法的効力(_L)" x:Name="HelpLegalMenuItem"/>
                 <Separator/>
                 <MenuItem Header="このアプリについて(_A)" x:Name="AboutMenuItem"/>
@@ -32,12 +33,18 @@
 
         <!-- ヘッダー -->
         <Border Grid.Row="1" Background="#8B0000" Padding="16,10">
-            <Grid ColumnDefinitions="*,Auto">
+            <Grid ColumnDefinitions="*,Auto,Auto">
                 <TextBlock Text="電子印鑑システム" FontSize="20" FontWeight="Bold"
                            Foreground="White" VerticalAlignment="Center"/>
-                <TextBlock Grid.Column="1" FontSize="11" Foreground="#FFD0D0"
-                           VerticalAlignment="Center"
-                           Text="ISO9001・社内文書対応 ｜ RFC3161タイムスタンプ ｜ RSA-4096署名"/>
+                <TextBlock Grid.Column="1" FontSize="12" Foreground="#FFD0D0"
+                           VerticalAlignment="Center" Margin="0,0,16,0"
+                           Text="{Binding CurrentUserName, StringFormat='ログイン中: {0}'}"/>
+                <Button Grid.Column="2" Content="ログアウト"
+                        Command="{Binding LogoutCommand}"
+                        Background="Transparent" Foreground="#FFD0D0"
+                        BorderBrush="#FFD0D0" BorderThickness="1"
+                        Padding="10,4" FontSize="11"
+                        VerticalAlignment="Center"/>
             </Grid>
         </Border>
 
@@ -118,9 +125,18 @@
 
                                             <TextBlock Grid.Row="1" Grid.Column="0" Text="印面の文字:"
                                                        VerticalAlignment="Center"/>
-                                            <TextBox Grid.Row="1" Grid.Column="1"
-                                                     Text="{Binding SelectedProfile.SealText}"
-                                                     Watermark="例: 田中（漢字2〜4文字）"/>
+                                            <Border Grid.Row="1" Grid.Column="1"
+                                                    Background="#F5F5F5" BorderBrush="#DDDDDD"
+                                                    BorderThickness="1" CornerRadius="4" Padding="8,6">
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <TextBlock Text="{Binding CurrentUserSealText}"
+                                                               FontSize="13" FontWeight="Bold"
+                                                               Foreground="#8B0000"/>
+                                                    <TextBlock Text="（管理者により設定済み）"
+                                                               FontSize="11" Foreground="#999"
+                                                               VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            </Border>
 
                                             <TextBlock Grid.Row="2" Grid.Column="0" Text="日付表示:"
                                                        VerticalAlignment="Center"/>
@@ -340,6 +356,142 @@
                                     Binding="{Binding TimestampAuthority}"/>
                             </DataGrid.Columns>
                         </DataGrid>
+                    </Grid>
+                </TabItem>
+
+                <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+                <!-- タブ5: サーバーログ（管理者のみ） -->
+                <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+                <TabItem Header="サーバーログ" IsVisible="{Binding IsAdmin}">
+                    <Grid Margin="14" RowDefinitions="Auto,Auto,*,Auto">
+
+                        <!-- ヘッダー行 -->
+                        <StackPanel Grid.Row="0" Margin="0,8,0,8">
+                            <TextBlock Text="サーバーログ（管理者専用）"
+                                       FontWeight="Bold" FontSize="14"/>
+                            <TextBlock Text="全ユーザーの印鑑生成・PDF捺印の履歴をサーバーから取得します。"
+                                       FontSize="12" Foreground="#666" Margin="0,4,0,0"/>
+                        </StackPanel>
+
+                        <!-- 更新ボタン + ステータス -->
+                        <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,8">
+                            <Button Grid.Column="0"
+                                    Content="サーバーから更新"
+                                    Command="{Binding RefreshServerLogsCommand}"
+                                    IsEnabled="{Binding !IsLoadingServerLogs}"
+                                    Background="#8B0000" Foreground="White"
+                                    Padding="12,6" FontWeight="Bold"/>
+                            <TextBlock Grid.Column="1"
+                                       Text="{Binding ServerLogStatus}"
+                                       FontSize="12" Foreground="#555"
+                                       VerticalAlignment="Center" Margin="12,0,0,0"
+                                       TextWrapping="Wrap"/>
+                            <ProgressBar Grid.Column="2"
+                                         IsVisible="{Binding IsLoadingServerLogs}"
+                                         IsIndeterminate="True"
+                                         Width="100" Height="8"/>
+                        </Grid>
+
+                        <!-- サブタブ: PNG生成 / PDF捺印 -->
+                        <TabControl Grid.Row="2">
+
+                            <!-- PNG生成履歴 -->
+                            <TabItem Header="PNG生成履歴">
+                                <DataGrid ItemsSource="{Binding ServerGenerationLogs}"
+                                          IsReadOnly="True" AutoGenerateColumns="False"
+                                          CanUserReorderColumns="False"
+                                          GridLinesVisibility="Horizontal">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="日時" Width="160"
+                                            Binding="{Binding GeneratedAtLocal}"/>
+                                        <DataGridTextColumn Header="ユーザー" Width="120"
+                                            Binding="{Binding UserName}"/>
+                                        <DataGridTextColumn Header="印面" Width="80"
+                                            Binding="{Binding SealText}"/>
+                                        <DataGridTextColumn Header="PC名" Width="130"
+                                            Binding="{Binding MachineName}"/>
+                                        <DataGridTextColumn Header="プロファイル" Width="140"
+                                            Binding="{Binding ProfileName}"/>
+                                        <DataGridTextColumn Header="管理ID（先頭8桁）" Width="*"
+                                            Binding="{Binding SealId}"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </TabItem>
+
+                            <!-- PDF捺印履歴 -->
+                            <TabItem Header="PDF捺印履歴">
+                                <DataGrid ItemsSource="{Binding ServerStampingLogs}"
+                                          IsReadOnly="True" AutoGenerateColumns="False"
+                                          CanUserReorderColumns="False"
+                                          GridLinesVisibility="Horizontal">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="日時" Width="160"
+                                            Binding="{Binding StampedAtLocal}"/>
+                                        <DataGridTextColumn Header="ユーザー" Width="120"
+                                            Binding="{Binding UserName}"/>
+                                        <DataGridTextColumn Header="印面" Width="80"
+                                            Binding="{Binding SealText}"/>
+                                        <DataGridTextColumn Header="PC名" Width="110"
+                                            Binding="{Binding MachineName}"/>
+                                        <DataGridTextColumn Header="文書名" Width="160"
+                                            Binding="{Binding DocumentName}"/>
+                                        <DataGridTextColumn Header="管理ID（先頭8桁）" Width="*"
+                                            Binding="{Binding SealId}"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </TabItem>
+
+                        </TabControl>
+
+                        <!-- 注記 -->
+                        <TextBlock Grid.Row="3" Margin="0,6,0,0"
+                                   FontSize="11" Foreground="#999"
+                                   Text="※ オフライン時に生成された印鑑はサーバーに記録されません。最新300件を表示します。"/>
+                    </Grid>
+                </TabItem>
+
+                <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+                <!-- タブ6: ユーザー管理（管理者のみ） -->
+                <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+                <TabItem Header="ユーザー管理" IsVisible="{Binding IsAdmin}">
+                    <Grid Margin="14" RowDefinitions="Auto,*,Auto">
+                        <StackPanel Grid.Row="0" Margin="0,8,0,8">
+                            <TextBlock Text="ユーザー管理" FontWeight="Bold" FontSize="14"/>
+                            <TextBlock Text="各ユーザーの印鑑文字・ログインIDを管理します。"
+                                       FontSize="12" Foreground="#666" Margin="0,4,0,0"/>
+                        </StackPanel>
+
+                        <DataGrid Grid.Row="1"
+                                  ItemsSource="{Binding AllUsers}"
+                                  SelectedItem="{Binding SelectedAdminUser}"
+                                  IsReadOnly="True" AutoGenerateColumns="False"
+                                  CanUserReorderColumns="False"
+                                  GridLinesVisibility="Horizontal">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="ログインID" Width="140"
+                                    Binding="{Binding LoginId}"/>
+                                <DataGridTextColumn Header="表示名" Width="160"
+                                    Binding="{Binding DisplayName}"/>
+                                <DataGridTextColumn Header="印面文字" Width="100"
+                                    Binding="{Binding SealText}"/>
+                                <DataGridCheckBoxColumn Header="管理者" Width="80"
+                                    Binding="{Binding IsAdmin}"/>
+                                <DataGridCheckBoxColumn Header="PW変更必須" Width="100"
+                                    Binding="{Binding MustChangePassword}"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+
+                        <StackPanel Grid.Row="2" Orientation="Horizontal"
+                                    Spacing="8" Margin="0,8,0,0">
+                            <Button Content="ユーザーを追加"
+                                    Command="{Binding AddUserCommand}"
+                                    Background="#8B0000" Foreground="White"
+                                    Padding="12,6" FontWeight="Bold"/>
+                            <Button Content="選択したユーザーを削除"
+                                    Command="{Binding DeleteAdminUserCommand}"
+                                    IsEnabled="{Binding SelectedAdminUser, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                    Padding="12,6"/>
+                        </StackPanel>
                     </Grid>
                 </TabItem>
 
